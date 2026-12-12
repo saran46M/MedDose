@@ -196,7 +196,7 @@ function Patients() {
   const handleDelete = async (patient) => {
     if (
       !window.confirm(
-        `Delete ${patient.fullName}? Patients with medication or dose history cannot be deleted.`
+        `Delete ${patient.fullName}? Patients with any retained medication record, including archived medication, or dose history cannot be deleted. Historical records are never purged.`
       )
     ) {
       return;
@@ -225,7 +225,7 @@ function Patients() {
   );
 
   return (
-    <div className="patients-page">
+    <main className="patients-page">
       <div className="patients-heading">
         <div>
           <div className="patients-eyebrow">PATIENT MANAGEMENT</div>
@@ -254,19 +254,19 @@ function Patients() {
       </div>
 
       {error && (
-        <div className="patient-message error-message">
+        <div className="patient-message error-message" role="alert">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="patient-message success-message">
+        <div className="patient-message success-message" role="status">
           {success}
         </div>
       )}
 
       {detailLoading && (
-        <div className="patient-message patient-loading-message">
+        <div aria-live="polite" className="patient-message patient-loading-message" role="status">
           <LoaderCircle className="spin" size={15} />
           Loading patient details...
         </div>
@@ -439,12 +439,17 @@ function Patients() {
           onClick={() => !saving && setShowForm(false)}
         >
           <div
+            aria-labelledby="patient-form-title"
+            aria-modal="true"
             className="patient-modal"
             onClick={(event) => event.stopPropagation()}
+            role="dialog"
           >
             <div className="patient-modal-heading">
               <div>
-                <h2>{formMode === "edit" ? "Edit Patient" : "Add New Patient"}</h2>
+                <h2 id="patient-form-title">
+                  {formMode === "edit" ? "Edit Patient" : "Add New Patient"}
+                </h2>
                 <p>
                   {formMode === "edit"
                     ? "Update the patient's information."
@@ -464,7 +469,7 @@ function Patients() {
             </div>
 
             {formError && (
-              <div className="patient-message error-message">{formError}</div>
+              <div className="patient-message error-message" role="alert">{formError}</div>
             )}
 
             <form onSubmit={handleSubmit}>
@@ -606,7 +611,7 @@ function Patients() {
           </section>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

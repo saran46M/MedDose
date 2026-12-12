@@ -1,0 +1,393 @@
+.dose-page {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 34px 35px;
+  color: var(--color-text);
+}
+
+.dose-heading,
+.dose-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.dose-heading {
+  margin-bottom: 24px;
+}
+
+.dose-eyebrow {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.dose-heading h1 {
+  margin: 8px 0;
+  font-size: 27px;
+}
+
+.dose-heading p,
+.dose-section-heading p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.dose-panel {
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.dose-controls {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dose-filter-range {
+  display: flex;
+  gap: 12px;
+}
+
+.dose-field {
+  display: grid;
+  min-width: 190px;
+  gap: 7px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dose-field input,
+.dose-field select {
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #f9f9fc;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dose-primary-button,
+.dose-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dose-primary-button {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.dose-primary-button:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+.dose-secondary-button {
+  border: 1px solid #e8e9f0;
+  background: #fff;
+  color: var(--color-text-secondary);
+}
+
+.dose-primary-button:disabled,
+.dose-secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.dose-section-heading {
+  margin-bottom: 17px;
+}
+
+.dose-section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.dose-date-label,
+.dose-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dose-count {
+  min-width: 30px;
+}
+
+.dose-table-wrap {
+  overflow-x: auto;
+}
+
+.dose-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.dose-table th {
+  padding: 12px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.dose-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #f0f1f5;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.dose-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dose-medication-name,
+.dose-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.dose-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.dose-time {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.dose-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #f1f2f6;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.dose-status.taken {
+  background: var(--color-success-soft);
+  color: #24956a;
+}
+
+.dose-status.pending {
+  background: #fff7df;
+  color: #a87516;
+}
+
+.dose-status.missed,
+.dose-status.skipped {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.dose-record-button {
+  min-height: 33px;
+  padding: 7px 10px;
+}
+
+.dose-recorded-time {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.dose-state {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.dose-state.compact {
+  min-height: 125px;
+}
+
+.dose-state h2,
+.dose-state h3 {
+  margin: 3px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.dose-state p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.dose-spin {
+  animation: dose-spin 1s linear infinite;
+}
+
+@keyframes dose-spin {
+  to { transform: rotate(360deg); }
+}
+
+.dose-message,
+.dose-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.dose-error,
+.dose-inline-error {
+  border-color: #f4d0d0;
+  background: #fff4f4;
+  color: var(--color-danger);
+}
+
+.dose-success {
+  border-color: #ccebdc;
+  background: #effaf4;
+  color: #27845e;
+}
+
+.dose-warning {
+  border-color: #f1e0a9;
+  background: #fffbeb;
+  color: var(--color-warning);
+}
+
+.dose-error-text {
+  color: var(--color-danger);
+}
+
+.dose-missed-list {
+  display: grid;
+  gap: 9px;
+}
+
+.dose-missed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #f0f1f5;
+  border-radius: 9px;
+}
+
+.dose-missed-item > div {
+  display: grid;
+  gap: 5px;
+}
+
+.dose-missed-item strong {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.dose-missed-item span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.dose-empty-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: #27845e;
+  font-size: 12px;
+}
+
+.dose-rule-note {
+  margin: 14px 0 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.dose-history-panel {
+  margin-bottom: 30px;
+}
+
+@media (max-width: 760px) {
+  .dose-page {
+    padding: 25px 16px;
+  }
+
+  .dose-heading,
+  .dose-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dose-heading .dose-secondary-button {
+    align-self: flex-start;
+  }
+
+  .dose-filter-range {
+    flex-direction: column;
+  }
+
+  .dose-field {
+    min-width: 0;
+  }
+
+  .dose-panel {
+    padding: 16px;
+  }
+
+  .dose-section-heading {
+    align-items: flex-start;
+  }
+}

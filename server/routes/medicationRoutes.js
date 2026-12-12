@@ -5,12 +5,13 @@ const router = express.Router();
 const {
   createMedication,
   getMedications,
+  getMedication,
   updateMedication,
-  deleteMedication,
+  adjustMedicationInventory,
+  deleteMedication
 } = require("../controllers/medicationController");
 
 const { protect, requireRole } = require("../middleware/authMiddleware");
-
 
 router.post(
   "/",
@@ -19,17 +20,20 @@ router.post(
   createMedication
 );
 
-router.get(
-  "/patient/:patientId",
-  protect,
-  requireRole("caregiver"),
-  getMedications
-);
+router.get("/", protect, requireRole("caregiver"), getMedications);
+router.get("/patient/:patientId", protect, requireRole("caregiver"), getMedications);
+router.get("/:medicationId", protect, requireRole("caregiver"), getMedication);
 router.put(
   "/:medicationId",
   protect,
   requireRole("caregiver"),
   updateMedication
+);
+router.patch(
+  "/:medicationId/inventory",
+  protect,
+  requireRole("caregiver"),
+  adjustMedicationInventory
 );
 
 router.delete(

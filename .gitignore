@@ -4,3 +4,14 @@ node_modules/
 !.env.example
 dist/
 build/
+
+# Local metadata, credentials, and private key material
+/.code0/
+credentials.*
+credentials
+secrets/
+secrets.*
+.npmrc
+*.pem
+*.key
+*.p12

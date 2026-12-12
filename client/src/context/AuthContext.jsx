@@ -7,29 +7,51 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [sessionAttempt, setSessionAttempt] = useState(0);
 
   useEffect(() => {
+    let active = true;
     const loadUser = async () => {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
       try {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          setUser(null);
+          setSessionError("");
+          return;
+        }
+
         const response = await api.get("/auth/me");
-        setUser(response.data.user || response.data);
+        if (active) {
+          setUser(response.data.user || response.data);
+          setSessionError("");
+        }
       } catch (error) {
-        localStorage.removeItem("token");
-        setUser(null);
+        if (active && error.response?.status === 401) {
+          localStorage.removeItem("token");
+          setUser(null);
+          setSessionError("");
+        } else if (active) {
+          setSessionError("Unable to verify your session. Check your connection and retry.");
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
     loadUser();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [sessionAttempt]);
+
+  const retrySession = () => {
+    setLoading(true);
+    setSessionError("");
+    setSessionAttempt((attempt) => attempt + 1);
+  };
 
   const login = async (email, password) => {
     const response = await api.post("/auth/login", {
@@ -45,6 +67,7 @@ export function AuthProvider({ children }) {
 
     localStorage.setItem("token", token);
     setUser(response.data.user);
+    setSessionError("");
 
     return response.data;
   };
@@ -63,11 +86,20 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     setUser(null);
+    setSessionError("");
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout }}
+      value={{
+        user,
+        loading,
+        sessionError,
+        retrySession,
+        login,
+        register,
+        logout
+      }}
     >
       {children}
     </AuthContext.Provider>

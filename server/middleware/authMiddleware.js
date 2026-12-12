@@ -1,49 +1,55 @@
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { isObjectId } = require("../utils/requestValidation");
 
 const protect = async (req, res, next) => {
+  const authorization = req.headers.authorization;
+  const match =
+    typeof authorization === "string"
+      ? /^Bearer ([^\s]+)$/i.exec(authorization)
+      : null;
+  if (!match) {
+    return res.status(401).json({
+      success: false,
+      message: "Not authorized. Please login."
+    });
+  }
+
+  let decoded;
   try {
-    let token;
-
-    // Read token from Authorization header
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer ")
-    ) {
-      token = req.headers.authorization.split(" ")[1];
-    }
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Not authorized. Please login."
-      });
-    }
-
-    // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Find authenticated user
-    const user = await User.findById(decoded.id);
-
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "User account not found."
-      });
-    }
-
-    req.user = user;
-
-    next();
-
-  } catch (error) {
+    decoded = jwt.verify(match[1], process.env.JWT_SECRET, {
+      algorithms: ["HS256"]
+    });
+  } catch {
     return res.status(401).json({
       success: false,
       message: "Invalid or expired token."
     });
   }
+
+  if (
+    !decoded ||
+    typeof decoded.exp !== "number" ||
+    decoded.exp <= Math.floor(Date.now() / 1000) ||
+    !isObjectId(decoded.id)
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token."
+    });
+  }
+
+  const user = await User.findById(decoded.id);
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token."
+    });
+  }
+
+  req.user = user;
+  return next();
 };
 
 const requireRole = (...allowedRoles) => {

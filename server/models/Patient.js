@@ -27,7 +27,17 @@ const patientSchema = new mongoose.Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
       }
-    ]
+    ],
+
+    pendingWriteTokens: {
+      type: [String],
+      default: []
+    },
+
+    deletionLock: {
+      type: String,
+      default: null
+    }
   },
   {
     timestamps: true

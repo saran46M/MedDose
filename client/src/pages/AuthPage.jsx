@@ -56,11 +56,11 @@ function AuthPage({ mode }) {
   };
 
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-brand-icon">
-            <HeartPulse size={27} />
+            <HeartPulse aria-hidden="true" size={27} />
           </div>
           <span>MedDose</span>
         </div>
@@ -75,18 +75,20 @@ function AuthPage({ mode }) {
         </div>
 
         {location.state?.message && !isRegister && (
-          <div className="auth-success">{location.state.message}</div>
+          <div className="auth-success" role="status">{location.state.message}</div>
         )}
 
-        {error && <div className="auth-error">{error}</div>}
+        {error && <div className="auth-error" role="alert">{error}</div>}
 
-        <form onSubmit={handleSubmit}>
+        <form aria-busy={saving} onSubmit={handleSubmit}>
           {isRegister && (
             <>
-              <label>Full Name</label>
+              <label htmlFor="auth-name">Full Name</label>
               <div className="auth-input">
-                <UserRound size={18} />
+                <UserRound aria-hidden="true" size={18} />
                 <input
+                  autoComplete="name"
+                  id="auth-name"
                   name="name"
                   placeholder="Enter your full name"
                   value={form.name}
@@ -97,10 +99,12 @@ function AuthPage({ mode }) {
             </>
           )}
 
-          <label>Email Address</label>
+          <label htmlFor="auth-email">Email Address</label>
           <div className="auth-input">
-            <Mail size={18} />
+            <Mail aria-hidden="true" size={18} />
             <input
+              autoComplete="email"
+              id="auth-email"
               type="email"
               name="email"
               placeholder="Enter your email"
@@ -110,21 +114,23 @@ function AuthPage({ mode }) {
             />
           </div>
 
-          <label>Password</label>
+          <label htmlFor="auth-password">Password</label>
           <div className="auth-input">
-            <Lock size={18} />
+            <Lock aria-hidden="true" size={18} />
             <input
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              id="auth-password"
               type="password"
               name="password"
               placeholder="Enter your password"
               value={form.password}
               onChange={handleChange}
-              minLength={6}
+              minLength={isRegister ? 8 : undefined}
               required
             />
           </div>
 
-          <button className="auth-submit" disabled={saving}>
+          <button className="auth-submit" disabled={saving} type="submit">
             {saving
               ? "Please wait..."
               : isRegister
@@ -143,7 +149,7 @@ function AuthPage({ mode }) {
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 

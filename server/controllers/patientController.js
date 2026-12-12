@@ -1,8 +1,16 @@
 
-const mongoose = require("mongoose");
 const Patient = require("../models/Patient");
 const Medication = require("../models/Medication");
 const DoseLog = require("../models/DoseLog");
+const { logServerError } = require("../utils/safeLogger");
+const {
+  isJsonObject,
+  isObjectId
+} = require("../utils/requestValidation");
+const {
+  acquirePatientDeletionLock,
+  releasePatientDeletionLock
+} = require("../utils/patientWriteGuard");
 
 const validateDateOfBirth = (value) => {
   if (value === undefined || value === null || value === "") {
@@ -35,10 +43,11 @@ const handleServerError = (res, message, error) => {
   if (error.name === "ValidationError" || error.name === "CastError") {
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: "Invalid patient data"
     });
   }
 
+  logServerError(message, error);
   return res.status(500).json({
     success: false,
     message
@@ -47,7 +56,7 @@ const handleServerError = (res, message, error) => {
 
 exports.createPatient = async (req, res) => {
   try {
-    const body = req.body || {};
+    const body = isJsonObject(req.body) ? req.body : {};
     const fullName =
       typeof body.fullName === "string" ? body.fullName.trim() : "";
 
@@ -105,7 +114,7 @@ exports.getPatient = async (req, res) => {
   try {
     const { patientId } = req.params;
 
-    if (!mongoose.isValidObjectId(patientId)) {
+    if (!isObjectId(patientId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid patient ID"
@@ -135,7 +144,7 @@ exports.updatePatient = async (req, res) => {
   try {
     const { patientId } = req.params;
 
-    if (!mongoose.isValidObjectId(patientId)) {
+    if (!isObjectId(patientId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid patient ID"
@@ -150,7 +159,7 @@ exports.updatePatient = async (req, res) => {
       });
     }
 
-    const body = req.body || {};
+    const body = isJsonObject(req.body) ? req.body : {};
     const allowedFields = ["fullName", "dateOfBirth"];
     const hasAllowedField = allowedFields.some(
       (field) => body[field] !== undefined
@@ -198,42 +207,115 @@ exports.updatePatient = async (req, res) => {
 };
 
 exports.deletePatient = async (req, res) => {
+  let responseStatus = 500;
+  let responseBody;
+  let patient;
+  let deletionLock;
+  let deleted = false;
+  let operationError;
+  let cleanupError;
+
   try {
     const { patientId } = req.params;
 
-    if (!mongoose.isValidObjectId(patientId)) {
-      return res.status(400).json({
+    if (!isObjectId(patientId)) {
+      responseStatus = 400;
+      responseBody = {
         success: false,
         message: "Invalid patient ID"
-      });
+      };
+    } else {
+      patient = await findAccessiblePatient(patientId, req.user._id);
+      if (!patient) {
+        responseStatus = 404;
+        responseBody = {
+          success: false,
+          message: "Patient not found or access denied"
+        };
+      } else {
+        deletionLock = await acquirePatientDeletionLock(
+          patient._id,
+          req.user._id
+        );
+
+        if (!deletionLock) {
+          const stillAccessible = await findAccessiblePatient(
+            patient._id,
+            req.user._id
+          );
+          responseStatus = stillAccessible ? 409 : 404;
+          responseBody = {
+            success: false,
+            message: stillAccessible
+              ? "This patient is being updated and cannot be deleted."
+              : "Patient not found or access denied"
+          };
+        } else {
+          const [hasMedication, hasDoseHistory] = await Promise.all([
+            Medication.exists({ patient: patient._id }),
+            DoseLog.exists({ patient: patient._id })
+          ]);
+
+          if (hasMedication || hasDoseHistory) {
+            responseStatus = 409;
+            responseBody = {
+              success: false,
+              message:
+                "This patient has retained medication records, including archived medications, or dose history and cannot be deleted. Retained history must not be purged."
+            };
+          } else {
+            const deletedPatient = await Patient.findOneAndDelete({
+              _id: patient._id,
+              caregivers: req.user._id,
+              deletionLock,
+              $or: [
+                { pendingWriteTokens: { $size: 0 } },
+                { pendingWriteTokens: { $exists: false } }
+              ]
+            });
+
+            if (!deletedPatient) {
+              responseStatus = 409;
+              responseBody = {
+                success: false,
+                message: "This patient is being updated and cannot be deleted."
+              };
+            } else {
+              deleted = true;
+              responseStatus = 200;
+              responseBody = {
+                success: true,
+                message: "Patient deleted successfully"
+              };
+            }
+          }
+        }
+      }
     }
-
-    const patient = await findAccessiblePatient(patientId, req.user._id);
-    if (!patient) {
-      return res.status(404).json({
-        success: false,
-        message: "Patient not found or access denied"
-      });
-    }
-
-    const [hasMedication, hasDoseHistory] = await Promise.all([
-      Medication.exists({ patient: patient._id }),
-      DoseLog.exists({ patient: patient._id })
-    ]);
-
-    if (hasMedication || hasDoseHistory) {
-      return res.status(409).json({
-        success: false,
-        message: "This patient has medication or dose history and cannot be deleted."
-      });
-    }
-
-    await patient.deleteOne();
-    return res.status(200).json({
-      success: true,
-      message: "Patient deleted successfully"
-    });
   } catch (error) {
-    return handleServerError(res, "Failed to delete patient", error);
+    operationError = error;
+  } finally {
+    if (deletionLock && !deleted) {
+      try {
+        await releasePatientDeletionLock(patient._id, deletionLock);
+      } catch (error) {
+        logServerError("Failed to release patient deletion lock", error);
+        cleanupError = error;
+      }
+    }
   }
+
+  if (cleanupError) {
+    return handleServerError(
+      res,
+      "Failed to release patient deletion lock",
+      cleanupError
+    );
+  }
+
+  if (operationError) {
+    return handleServerError(res, "Failed to delete patient", operationError);
+  }
+
+  return res.status(responseStatus).json(responseBody);
 };

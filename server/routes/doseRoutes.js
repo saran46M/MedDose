@@ -4,6 +4,8 @@ const router = express.Router();
 
 const {
   recordDose,
+  getCaregiverTodaySchedule,
+  getScheduledDoses,
   getDoseHistory
 } = require("../controllers/doseController");
 
@@ -17,6 +19,20 @@ router.post(
   protect,
   requireRole("caregiver"),
   recordDose
+);
+
+router.get(
+  "/today-schedule",
+  protect,
+  requireRole("caregiver"),
+  getCaregiverTodaySchedule
+);
+
+router.get(
+  "/schedule/:patientId",
+  protect,
+  requireRole("caregiver"),
+  getScheduledDoses
 );
 
 router.get(

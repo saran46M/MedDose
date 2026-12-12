@@ -8,12 +8,17 @@ import {
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AppShell from "./components/AppShell";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import Patients from "./pages/Patients";
+import Medications from "./pages/Medications";
+import DoseTracking from "./pages/DoseTracking";
+import Refills from "./pages/Refills";
+import Analytics from "./pages/Analytics";
 
 function AppRoutes() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <Routes>
@@ -32,8 +37,14 @@ function AppRoutes() {
       />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/patients" element={<Patients />} />
+        <Route element={<AppShell />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/patients" element={<Patients />} />
+          <Route path="/medications" element={<Medications />} />
+          <Route path="/doses" element={<DoseTracking />} />
+          <Route path="/refills" element={<Refills />} />
+          <Route path="/analytics" element={<Analytics />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
