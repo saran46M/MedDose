@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const DoseLog = require("../models/DoseLog");
 const Medication = require("../models/Medication");
 const Patient = require("../models/Patient");
@@ -84,6 +85,13 @@ exports.recordDose = async (req, res) => {
         message: "Invalid scheduled date"
       });
     }
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    if (scheduledDate > todayUtc) {
+      return res.status(400).json({
+        success: false,
+        message: "Future dates cannot be recorded as taken doses"
+      });
+    }
 
     const medication = await Medication.findById(medicationId);
 
@@ -165,60 +173,62 @@ exports.recordDose = async (req, res) => {
 
     let responseStatus;
     let responseBody;
+    let operationError;
+    let session;
     try {
-      // Atomically reserve stock so concurrent requests cannot
-      // both decrement the same remaining quantity.
-      const scheduledDayStart = new Date(`${scheduledDate}T00:00:00.000Z`);
-      const scheduledDayEnd = new Date(`${scheduledDate}T23:59:59.999Z`);
-      const updatedMedication = await Medication.findOneAndUpdate(
-        {
-          _id: medicationId,
-          patient: patient._id,
-          remainingStock: { $gte: medication.unitsPerDose },
-          isActive: true,
-          isArchived: { $ne: true },
-          status: { $in: ["active", null] },
-          schedule: timeSlot,
-          $and: [
+      try {
+        session = await mongoose.startSession();
+        await session.withTransaction(async () => {
+          const scheduledDayStart = new Date(`${scheduledDate}T00:00:00.000Z`);
+          const scheduledDayEnd = new Date(`${scheduledDate}T23:59:59.999Z`);
+          const updatedMedication = await Medication.findOneAndUpdate(
             {
-              $or: [
-                { frequency: { $regex: /^daily$/i } },
-                { frequency: { $exists: false } },
-                { frequency: null }
+              _id: medicationId,
+              patient: patient._id,
+              remainingStock: { $gte: medication.unitsPerDose },
+              isActive: true,
+              isArchived: { $ne: true },
+              status: { $in: ["active", null] },
+              schedule: timeSlot,
+              $and: [
+                {
+                  $or: [
+                    { frequency: { $regex: /^daily$/i } },
+                    { frequency: { $exists: false } },
+                    { frequency: null }
+                  ]
+                },
+                {
+                  $or: [
+                    { startDate: { $exists: false } },
+                    { startDate: null },
+                    { startDate: { $lte: scheduledDayEnd } }
+                  ]
+                },
+                {
+                  $or: [
+                    { endDate: { $exists: false } },
+                    { endDate: null },
+                    { endDate: { $gte: scheduledDayStart } }
+                  ]
+                }
               ]
             },
             {
-              $or: [
-                { startDate: { $exists: false } },
-                { startDate: null },
-                { startDate: { $lte: scheduledDayEnd } }
-              ]
+              $inc: { remainingStock: -medication.unitsPerDose }
             },
-            {
-              $or: [
-                { endDate: { $exists: false } },
-                { endDate: null },
-                { endDate: { $gte: scheduledDayStart } }
-              ]
-            }
-          ]
-        },
-        {
-          $inc: { remainingStock: -medication.unitsPerDose }
-        },
-        { new: true }
-      );
+            { new: true, session }
+          );
 
-      if (!updatedMedication) {
-        responseStatus = 409;
-        responseBody = {
-          success: false,
-          message:
-            "Medication stock or schedule changed; refresh the medication and try again"
-        };
-      } else {
-        try {
-          const dose = await DoseLog.create({
+          if (!updatedMedication) {
+            const error = new Error(
+              "Medication stock or schedule changed; refresh the medication and try again"
+            );
+            error.status = 409;
+            throw error;
+          }
+
+          const dose = new DoseLog({
             patient: patient._id,
             medication: medicationId,
             scheduledDate,
@@ -226,6 +236,7 @@ exports.recordDose = async (req, res) => {
             status: "Taken",
             recordedBy: req.user._id
           });
+          await dose.save({ session });
 
           responseStatus = 201;
           responseBody = {
@@ -237,26 +248,41 @@ exports.recordDose = async (req, res) => {
               updatedMedication.remainingStock <=
               updatedMedication.lowStockThreshold
           };
-        } catch (error) {
-          // Restore stock if dose record creation fails
-          await Medication.updateOne(
-            { _id: medicationId },
-            { $inc: { remainingStock: medication.unitsPerDose } }
-          );
-
-          if (error.code === 11000) {
-            responseStatus = 409;
-            responseBody = {
-              success: false,
-              message: "This dose has already been recorded"
-            };
-          } else {
-            throw error;
+        });
+      } catch (error) {
+        operationError = error;
+        if (error.code === 11000 || error.status === 409) {
+          responseStatus = 409;
+          responseBody = {
+            success: false,
+            message:
+              error.code === 11000
+                ? "This dose has already been recorded"
+                : error.message
+          };
+        }
+      } finally {
+        if (session) {
+          try {
+            await session.endSession();
+          } catch (cleanupError) {
+            logServerError("Failed to end dose transaction session", cleanupError);
           }
         }
       }
     } finally {
-      await releasePatientWrite(patient._id, writeToken);
+      try {
+        await releasePatientWrite(patient._id, writeToken);
+      } catch (cleanupError) {
+        logServerError("Failed to release patient dose reservation", cleanupError);
+      }
+    }
+
+    if (operationError && responseStatus !== 409) {
+      throw operationError;
+    }
+    if (responseStatus === undefined) {
+      throw new Error("Dose transaction completed without a result");
     }
 
     return res.status(responseStatus).json(responseBody);

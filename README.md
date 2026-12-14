@@ -60,14 +60,14 @@ flowchart LR
   Express --> ApiClient
 ```
 
-The frontend has no dedicated dashboard API endpoint: the dashboard combines analytics, today's schedule, refill alerts, and refill history responses. The backend starts listening only after its MongoDB connection succeeds. Refill writes use a MongoDB transaction and therefore need a transaction-capable deployment.
+The frontend has no dedicated dashboard API endpoint: the dashboard combines analytics, today's schedule, refill alerts, and refill history responses. The backend starts listening only after its MongoDB connection succeeds. Dose and refill writes use MongoDB transactions and therefore need a transaction-capable deployment.
 
 ## Application workflow
 
 1. A caregiver registers or logs in.
 2. The frontend stores the issued JWT in browser `localStorage` and attaches it to API requests.
 3. The caregiver manages patient profiles and their medications.
-4. Daily schedules are derived from active medication schedules and dose logs. Recording a dose reserves inventory and creates a dose log.
+4. Daily schedules are derived from active medication schedules and dose logs. Recording a dose updates inventory and creates a dose log in a transaction.
 5. Refill alerts use caregiver-owned medication inventory. Recording a refill updates inventory and writes refill history in a transaction.
 6. The dashboard and analytics pages display live schedule, refill, and adherence data.
 7. Logging out removes the local token; protected routes redirect to login.
@@ -110,7 +110,7 @@ There is no root `package.json`; install dependencies and run scripts from `clie
 
 - Node.js and npm. Node.js 24 was used for the verified test/build run.
 - A MongoDB development database for running the application. Use a disposable or dedicated development database, not production data.
-- A transaction-capable MongoDB deployment (typically a replica set) for refill transactions.
+- A transaction-capable MongoDB deployment (typically a replica set) for dose and refill transactions.
 
 ## Installation and local run
 
@@ -186,7 +186,7 @@ npm run lint
 npm run build
 ```
 
-The latest verified results are **54 backend tests passed** and **15 frontend tests passed**. Lint passed with two existing warnings, and the production build passed with a large-chunk warning. These tests are isolated/mock-based; they do not prove deployed MongoDB index or transaction behavior. Full results and pending checks are in [docs/TESTING.md](./docs/TESTING.md).
+The latest verified results are **80 backend tests passed** and **15 frontend tests passed**. Lint passed with two existing warnings, and the production build passed with a large-chunk warning. These tests are isolated/mock-based; they do not prove deployed MongoDB index or transaction behavior. Full results and pending checks are in [docs/TESTING.md](./docs/TESTING.md).
 
 ## Production build and deployment preparation
 
@@ -200,9 +200,10 @@ Before deployment, provide the real production-only values outside source contro
 - Analytics accepts date ranges up to **366 inclusive calendar days**. Dose schedule/history endpoints limit supplied ranges to 31 inclusive days.
 - Analytics includes currently active medications; status history is not stored. Missed doses may be derived for past scheduled slots and are not necessarily persisted as dose records.
 - The dose unique compound index is declared in the schema, but deployment of that index has not been verified against a database.
-- Refill transaction behavior has not been verified against a replica-set test database.
+- Dose and refill transaction behavior has not been verified against a replica-set test database.
 - Patient write/deletion locks can remain stale after a process crash; automatic lock expiry/recovery is not implemented.
+- Patient deletion does not independently check for RefillLog-only history; protecting that case remains pending.
 - JWTs are stored in browser `localStorage`; an XSS issue could expose them.
 - A full authenticated end-to-end workflow and production deployment remain unverified.
 
-Potential future work includes isolated replica-set integration tests, complete browser automation, operational lock recovery, and a deployment-specific health/readiness strategy. See [docs/SUBMISSION.md](./docs/SUBMISSION.md) for a concise demo and submission checklist.
+Potential future work includes isolated replica-set integration tests, complete browser automation, operational lock recovery, RefillLog deletion-history protection, and a deployment-specific health/readiness strategy. See [docs/SUBMISSION.md](./docs/SUBMISSION.md) for a concise demo and submission checklist.

@@ -262,122 +262,142 @@ exports.recordRefill = async (req, res) => {
     }
 
     let session;
+    let result;
+    let transactionError;
+    let duplicateConflict = false;
     try {
       session = await mongoose.startSession();
-      let result;
-
-      try {
-        await session.withTransaction(async () => {
-          const existingRefill = await RefillLog.findOne({
-            requestId: normalizedRequestId
-          }).session(session);
-          if (existingRefill) {
-            if (
-              !refillWasRecorded(
-                existingRefill,
-                medicationId,
-                req.user._id,
-                quantity
-              )
-            ) {
-              throw createStatusError(
-                409,
-                "This refill request ID has already been used"
-              );
-            }
-            result = { refill: existingRefill, duplicate: true };
-            return;
-          }
-
-          const updatedMedication = await Medication.findOneAndUpdate(
-            {
-              _id: medicationId,
-              patient: patient._id,
-              isArchived: { $ne: true },
-              $or: [
-                { status: { $in: ["active", "paused"] } },
-                { status: { $in: [null] }, isActive: true }
-              ],
-              remainingStock: {
-                $lte: Number.MAX_SAFE_INTEGER - quantity
-              }
-            },
-            {
-              $inc: { remainingStock: quantity },
-              $set: { refillStatus: "refilled" }
-            },
-            { new: true, runValidators: true, session }
-          );
-          if (!updatedMedication) {
-            throw createStatusError(
-              409,
-              "Medication status or inventory changed. Refresh and try again."
-            );
-          }
-
-          const refill = new RefillLog({
-            medication: medicationId,
-            patient: patient._id,
-            previousStock: updatedMedication.remainingStock - quantity,
-            quantityAdded: quantity,
-            newStock: updatedMedication.remainingStock,
-            recordedBy: req.user._id,
-            requestId: normalizedRequestId,
-            status: "refilled"
-          });
-          await refill.save({ session });
-          result = { refill, medication: updatedMedication, duplicate: false };
-        });
-      } catch (error) {
-        if (error.code === 11000) {
-          const existingRefill = await RefillLog.findOne({
-            requestId: normalizedRequestId
-          });
+      await session.withTransaction(async () => {
+        const existingRefill = await RefillLog.findOne({
+          requestId: normalizedRequestId
+        }).session(session);
+        if (existingRefill) {
           if (
-            refillWasRecorded(
+            !refillWasRecorded(
               existingRefill,
               medicationId,
               req.user._id,
               quantity
             )
           ) {
-            result = { refill: existingRefill, duplicate: true };
-          } else {
-            return sendError(
-              res,
+            throw createStatusError(
               409,
               "This refill request ID has already been used"
             );
           }
-        } else if (error.status) {
-          return sendError(res, error.status, error.message);
-        } else {
-          throw error;
+          result = { refill: existingRefill, duplicate: true };
+          return;
         }
-      }
 
-      if (result.duplicate) {
-        return respondWithExistingRefill(res, result.refill);
-      }
+        const updatedMedication = await Medication.findOneAndUpdate(
+          {
+            _id: medicationId,
+            patient: patient._id,
+            isArchived: { $ne: true },
+            $or: [
+              { status: { $in: ["active", "paused"] } },
+              { status: { $in: [null] }, isActive: true }
+            ],
+            remainingStock: {
+              $lte: Number.MAX_SAFE_INTEGER - quantity
+            }
+          },
+          {
+            $inc: { remainingStock: quantity },
+            $set: { refillStatus: "refilled" }
+          },
+          { new: true, runValidators: true, session }
+        );
+        if (!updatedMedication) {
+          throw createStatusError(
+            409,
+            "Medication status or inventory changed. Refresh and try again."
+          );
+        }
 
-      return res.status(201).json({
-        success: true,
-        message: "Refill recorded successfully",
-        refill: result.refill,
-        medication: result.medication,
-        previousStock: result.refill.previousStock,
-        quantityAdded: result.refill.quantityAdded,
-        newStock: result.refill.newStock
+        const refill = new RefillLog({
+          medication: medicationId,
+          patient: patient._id,
+          previousStock: updatedMedication.remainingStock - quantity,
+          quantityAdded: quantity,
+          newStock: updatedMedication.remainingStock,
+          recordedBy: req.user._id,
+          requestId: normalizedRequestId,
+          status: "refilled"
+        });
+        await refill.save({ session });
+        result = { refill, medication: updatedMedication, duplicate: false };
       });
-    } finally {
-      try {
-        if (session) {
-          await session.endSession();
+    } catch (error) {
+      transactionError = error;
+      if (!error.status) {
+        try {
+          const existingRefill = await RefillLog.findOne({
+            requestId: normalizedRequestId
+          });
+          if (existingRefill) {
+            if (
+              refillWasRecorded(
+                existingRefill,
+                medicationId,
+                req.user._id,
+                quantity
+              )
+            ) {
+              result = { refill: existingRefill, duplicate: true };
+            } else {
+              duplicateConflict = true;
+            }
+          } else if (error.code === 11000) {
+            duplicateConflict = true;
+          }
+        } catch (lookupError) {
+          logServerError(
+            "Failed to verify refill after transaction error",
+            lookupError
+          );
         }
-      } finally {
+      }
+    } finally {
+      if (session) {
+        try {
+          await session.endSession();
+        } catch (cleanupError) {
+          logServerError("Failed to end refill transaction session", cleanupError);
+        }
+      }
+      try {
         await releasePatientWrite(patient._id, token);
+      } catch (cleanupError) {
+        logServerError("Failed to release patient refill reservation", cleanupError);
       }
     }
+
+    if (result?.duplicate) {
+      return respondWithExistingRefill(res, result.refill);
+    }
+    if (duplicateConflict) {
+      return sendError(res, 409, "This refill request ID has already been used");
+    }
+    if (transactionError?.status) {
+      return sendError(res, transactionError.status, transactionError.message);
+    }
+    if (transactionError) {
+      throw transactionError;
+    }
+    if (!result) {
+      throw new Error("Refill transaction completed without a result");
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Refill recorded successfully",
+      refill: result.refill,
+      medication: result.medication,
+      previousStock: result.refill.previousStock,
+      quantityAdded: result.refill.quantityAdded,
+      newStock: result.refill.newStock
+    });
   } catch (error) {
     if (error.name === "ValidationError" || error.name === "CastError") {
       return sendError(res, 400, "Invalid refill data");

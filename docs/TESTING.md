@@ -24,7 +24,7 @@ These checks were rerun while validating the Module 10 documentation. No applica
 
 | Check | Result |
 |---|---|
-| Backend `npm test` | **54 passed, 0 failed, 0 skipped.** Uses `node:test`, mocks, and pure utilities. |
+| Backend `npm test` | **80 passed, 0 failed, 0 skipped.** Uses `node:test`, mocks, and pure utilities. |
 | Frontend `npm test` | **15 passed.** Uses Vitest, jsdom, and Testing Library. |
 | Frontend `npm run lint` | Passed with two warnings: `react(set-state-in-effect)` in `src/pages/Patients.jsx` and `react(only-export-components)` in `src/context/AuthContext.jsx`. |
 | Frontend `npm run build` | Passed. Vite reported a minified JavaScript chunk of 877.66 KB, above its 500 KB warning threshold. |
@@ -34,14 +34,14 @@ The Module 9 browser smoke check verified the protected `/patients` route redire
 
 ## Coverage represented by the tests
 
-The current tests include authentication and middleware, registration/login validation and password hashing, caregiver isolation, patient create/list/update/deletion guards, medication creation/status/inventory/archive guards, schedule construction, dose duplicate/inventory/date checks, refill quantity/idempotency/transaction-failure behavior, request validation, analytics calculations and date boundaries, and frontend auth/patient/medication/dose/refill/dashboard/analytics workflows.
+The current tests include authentication and middleware, registration/login validation and password hashing, caregiver isolation, patient create/list/update/deletion guards, medication creation/status/inventory/archive guards, schedule construction, transactional dose duplicate/inventory/date checks, refill quantity/idempotency/transaction-failure behavior, mocked index-metadata verification, request validation, analytics calculations and date boundaries, and frontend auth/patient/medication/dose/refill/dashboard/analytics workflows.
 
 ## Not verified
 
 - No test connected to a MongoDB instance.
-- No isolated replica-set integration test verified the deployed dose index or actual refill transaction rollback/commit behavior.
+- No isolated replica-set integration test verified deployed database indexes or actual dose/refill transaction rollback/commit behavior.
 - No complete authenticated browser end-to-end test was run.
 - No production startup against deployment configuration, provider deployment, or production health check was performed.
-- The operational dose-index verification script was not run because it uses the configured MongoDB URI; only run it against an explicitly isolated target.
+- The operational database-index verification script (`npm run verify:dose-index`) was not run because it uses the configured MongoDB URI; only run it against an explicitly isolated target. Automated tests for its metadata comparison use mocked index results.
 
 Mocks verify application decisions and response paths, not database deployment state. Use a disposable test database and isolated test account before attempting integration or full browser workflow verification.
