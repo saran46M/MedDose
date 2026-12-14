@@ -1,6 +1,6 @@
 # MedDose
 
-**MedDose — Smart Medication & Caregiver Coordination Platform** is a MERN application for caregivers to coordinate patient profiles, medication schedules, dose records, refills, and adherence reporting.
+**MedDose — Smart Medication & Caregiver Coordination Platform** is a MERN application for caregivers to coordinate patient profiles, medication schedules, dose records, refills, and adherence reporting. This repository presents the project implementation and verification status for a software developer internship submission.
 
 ## Problem statement
 
@@ -34,7 +34,7 @@ The user schema defines `caregiver` and `patient` roles. The current self-servic
 
 | Area | Technologies |
 |---|---|
-| Frontend | React, Vite, React Router, Axios, Recharts, Lucide |
+| Frontend | React, Vite, React Router, Axios, Recharts, Lucide React |
 | Backend | Node.js, Express, Mongoose |
 | Data | MongoDB |
 | Authentication | JWT, bcryptjs |
@@ -71,6 +71,25 @@ The frontend has no dedicated dashboard API endpoint: the dashboard combines ana
 5. Refill alerts use caregiver-owned medication inventory. Recording a refill updates inventory and writes refill history in a transaction.
 6. The dashboard and analytics pages display live schedule, refill, and adherence data.
 7. Logging out removes the local token; protected routes redirect to login.
+
+## Screenshots and demonstration
+
+No product screenshots or recorded demo video are currently included in this repository. Add genuine captures before final submission; suggested screenshots are the dashboard, patient/medication management, dose tracking, refills, and analytics.
+
+Screenshot placeholders:
+
+- **Dashboard:** add an actual application capture here.
+- **Patient, medication, dose, refill, and analytics workflows:** add genuine captures here after running the application.
+
+Suggested live demonstration sequence (a guide, not a claim that this end-to-end sequence has been browser-verified):
+
+1. Register a caregiver account and log in.
+2. Create a patient, then add and update a medication.
+3. Review the dose schedule and record a dose.
+4. Show the inventory change and duplicate-dose protection.
+5. Open refill alerts, record a refill, and review refill history.
+6. Open analytics and demonstrate a date range and patient filter.
+7. Log out and confirm a protected page requires authentication.
 
 ## Project structure
 
@@ -125,6 +144,15 @@ npm install
 ```
 
 Configure the backend environment using [server/.env.example](./server/.env.example) as a placeholder template. For local development, set `NODE_ENV=development`, provide your own `MONGODB_URI`, and set a unique `JWT_SECRET`. Do not commit `.env` files. The frontend development API default is `http://localhost:5000/api`.
+
+To create the backend local environment file without overwriting an existing one:
+
+```powershell
+Set-Location "E:\Frigga Cloud\mern-app\server"
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Edit `server/.env` locally with your own development values. Keep `client/.env` absent for the documented local default, or set `VITE_API_URL` to the reachable API base. Never place secrets in `VITE_` variables.
 
 Run the backend and frontend in separate terminals:
 
@@ -186,7 +214,21 @@ npm run lint
 npm run build
 ```
 
-The latest verified results are **80 backend tests passed** and **15 frontend tests passed**. Lint passed with two existing warnings, and the production build passed with a large-chunk warning. These tests are isolated/mock-based; they do not prove deployed MongoDB index or transaction behavior. Full results and pending checks are in [docs/TESTING.md](./docs/TESTING.md).
+The latest verified results are **80 backend tests passed** and **15 frontend tests passed**. Frontend lint passed with two existing warnings (in `AuthContext.jsx` and `Patients.jsx`); the server package has no lint script. The production build passed with a Vite chunk-size warning (877.66 KB, over the 500 KB warning threshold). The tests are isolated/mock-based; they do not prove deployed MongoDB index or transaction behavior. Full results and pending checks are in [docs/TESTING.md](./docs/TESTING.md).
+
+## Code0 AI development experience
+
+I used Code0 as an AI assistant for post-development review, testing, reliability improvements, and documentation. Code0 assisted with analysis and targeted changes; it was not the original developer of the application. I reviewed the resulting work and ran the listed project checks.
+
+Specific Code0-assisted tasks included:
+
+1. **Project architecture and code review:** reviewed the client/server structure, API routes, controllers, models, and data flow to identify how existing features fit together.
+2. **Backend security and business-logic review:** examined JWT authentication, caregiver ownership checks, request validation, patient deletion safeguards, and medication/inventory behavior.
+3. **Frontend quality and usability review:** reviewed protected navigation and patient, medication, dose, refill, and analytics workflows, including loading and error states.
+4. **Backend/frontend testing and quality verification:** expanded automated coverage and ran the backend and frontend test suites, frontend lint, and production build.
+5. **Reliability improvements:** added transaction-based dose inventory/log writes, strengthened refill idempotency and transaction error handling, and added database-index metadata verification with isolated tests.
+
+These are AI-assisted review and engineering activities, not a claim that Code0 independently designed or authored the original MedDose application. Live MongoDB transaction/index verification and a complete authenticated browser E2E flow remain unverified.
 
 ## Production build and deployment preparation
 

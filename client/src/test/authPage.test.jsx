@@ -19,7 +19,7 @@ const renderAuthPage = (initialPath = "/login") =>
         <Routes>
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
-          <Route path="/" element={<p>Dashboard loaded</p>} />
+          <Route path="/dashboard" element={<p>Dashboard loaded</p>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -74,6 +74,31 @@ describe("authentication pages", () => {
       "Invalid email or password"
     );
     expect(screen.getByRole("heading", { name: "Welcome back!" })).toBeTruthy();
+  });
+
+  it("explains how to resolve an unreachable API during registration", async () => {
+    api.post.mockRejectedValue({
+      code: "ERR_NETWORK",
+      message: "Network Error",
+    });
+
+    renderAuthPage("/register");
+    fireEvent.change(screen.getByLabelText("Full Name"), {
+      target: { value: "Caregiver" },
+    });
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "caregiver@example.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "test-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Unable to reach the MedDose API"
+    );
+    expect(screen.getByRole("heading", { name: "Create your account" }))
+      .toBeTruthy();
   });
 
   it("enforces the backend registration password minimum and returns to login", async () => {

@@ -259,7 +259,7 @@ function Refills() {
         <button
           className="refills-secondary-button"
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/dashboard")}
         >
           <ArrowLeft size={16} /> Dashboard
         </button>

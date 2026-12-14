@@ -237,7 +237,7 @@ function Patients() {
           <button
             className="dashboard-back-button"
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft size={16} />
             Dashboard

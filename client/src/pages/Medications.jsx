@@ -484,7 +484,7 @@ function Medications() {
           <button
             className="medications-secondary-button"
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft size={16} /> Dashboard
           </button>

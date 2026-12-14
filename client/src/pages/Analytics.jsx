@@ -172,7 +172,7 @@ function Analytics() {
         </div>
         <button
           className="analytics-secondary-button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/dashboard")}
           type="button"
         >
           <ArrowLeft size={16} /> Dashboard

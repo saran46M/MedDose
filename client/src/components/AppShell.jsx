@@ -16,7 +16,7 @@ import "../App.css";
 import "./AppShell.css";
 
 const navigationItems = [
-  { label: "Dashboard", path: "/", icon: LayoutDashboard },
+  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { label: "Patients", path: "/patients", icon: Users },
   { label: "Medications", path: "/medications", icon: Pill },
   { label: "Dose Tracking", path: "/doses", icon: ClipboardList },
@@ -33,7 +33,9 @@ function AppShell() {
   const wasMenuOpenRef = useRef(false);
 
   const currentPage = navigationItems.find(
-    (item) => item.path === "/" ? pathname === "/" : pathname.startsWith(item.path),
+    (item) => item.path === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname.startsWith(item.path),
   );
   const displayName = user?.name || "Caregiver";
   const initial = displayName.trim().charAt(0).toUpperCase() || "C";
@@ -77,7 +79,7 @@ function AppShell() {
           aria-label="MedDose dashboard"
           className="app-shell-brand"
           onClick={() => setMenuOpen(false)}
-          to="/"
+          to="/dashboard"
         >
           <span className="app-shell-brand-icon"><Activity size={21} /></span>
           <span>MedDose</span>
@@ -88,9 +90,9 @@ function AppShell() {
           {navigationItems.map(({ label, path, icon: Icon }) => (
             <NavLink
               className={({ isActive }) => `app-shell-nav-link${isActive ? " active" : ""}`}
-              end={path === "/"}
+              end={path === "/dashboard"}
               key={path}
-              ref={path === "/" ? firstNavigationRef : undefined}
+              ref={path === "/dashboard" ? firstNavigationRef : undefined}
               onClick={() => setMenuOpen(false)}
               to={path}
             >

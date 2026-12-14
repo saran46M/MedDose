@@ -269,7 +269,7 @@ function DoseTracking() {
         <button
           className="dose-secondary-button"
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/dashboard")}
         >
           <ArrowLeft size={16} /> Dashboard
         </button>

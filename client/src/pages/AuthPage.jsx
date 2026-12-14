@@ -5,6 +5,16 @@ import { HeartPulse, Mail, Lock, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "./AuthPage.css";
 
+const getAuthErrorMessage = (error) => {
+  if (error.response?.data?.message) {
+    return error.response.data.message;
+  }
+  if (error.code === "ERR_NETWORK" || error.request) {
+    return "Unable to reach the MedDose API. Start the backend and confirm its MongoDB connection is available, then try again.";
+  }
+  return error.message || "Something went wrong. Please try again.";
+};
+
 function AuthPage({ mode }) {
   const isRegister = mode === "register";
   const { login, register } = useAuth();
@@ -42,14 +52,10 @@ function AuthPage({ mode }) {
         });
       } else {
         await login(form.email.trim(), form.password);
-        navigate(location.state?.from || "/", { replace: true });
+        navigate(location.state?.from || "/dashboard", { replace: true });
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        "Something went wrong. Please try again."
-      );
+      setError(getAuthErrorMessage(err));
     } finally {
       setSaving(false);
     }
