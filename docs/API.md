@@ -36,7 +36,7 @@ Registration requires a 2–60 character name, valid email, and password with at
 | `PUT` | `/api/patients/:patientId` | Caregiver | Updates `fullName` and/or `dateOfBirth`. |
 | `DELETE` | `/api/patients/:patientId` | Caregiver | Deletes a patient only when no medication or dose history is retained. Otherwise returns `409`; history is not purged. |
 
-Malformed IDs and invalid patient fields return `400`; missing or inaccessible patient records return `404`.
+Malformed IDs and invalid patient fields return `400`; missing or inaccessible patient records return `404`. Deletion checks for retained medication or dose records, but does not independently guard RefillLog-only history if records have been removed outside the application.
 
 ## Medications
 
@@ -56,12 +56,12 @@ Medication schedules support `Daily` frequency and unique `Morning`, `Afternoon`
 
 | Method | Endpoint | Authentication | Query/body fields / purpose |
 |---|---|---|---|
-| `POST` | `/api/doses/record` | Caregiver | JSON `medicationId`, `scheduledDate` (`YYYY-MM-DD`), and `timeSlot` (`Morning`, `Afternoon`, or `Night`). Records the dose as `Taken`, decrements inventory, and restores stock if dose-log creation fails. |
+| `POST` | `/api/doses/record` | Caregiver | JSON `medicationId`, `scheduledDate` (`YYYY-MM-DD`), and `timeSlot` (`Morning`, `Afternoon`, or `Night`). Records the dose as `Taken` and decrements inventory in a MongoDB transaction. |
 | `GET` | `/api/doses/today-schedule` | Caregiver | Query `date` and optional `timeZone`. The requested date must be today in that time zone. Returns the caregiver-wide schedule. |
 | `GET` | `/api/doses/schedule/:patientId` | Caregiver | Requires query `startDate` and `endDate`. Returns scheduled slots and their `Pending`/recorded statuses; ranges may contain at most 31 inclusive dates. |
 | `GET` | `/api/doses/history/:patientId` | Caregiver | Optional `startDate` and `endDate` filter history; when both are supplied the range is at most 31 inclusive dates. |
 
-Duplicate dose slots return `409`. Invalid IDs, dates, slots, or date ranges return `400`. Inaccessible patients/medications return `404`. The compound unique index is declared in the dose model; deployment of that index has not been verified.
+Duplicate dose slots return `409`. Invalid IDs, dates, slots, or date ranges return `400`. Inaccessible patients/medications return `404`. Dose recording requires MongoDB transaction support. The compound unique index is declared in the dose model; deployment of that index has not been verified.
 
 ## Refills
 

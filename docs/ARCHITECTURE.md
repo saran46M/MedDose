@@ -34,17 +34,17 @@ The frontend uses `AuthProvider` for session state, `ProtectedRoute` for protect
 - **DoseLog:** patient, medication, scheduled date, time slot, recorded status, caregiver, and timestamp. The schema declares a unique compound index on medication/date/slot.
 - **RefillLog:** patient, medication, before/added/after quantities, caregiver, timestamp, and unique request ID.
 
-Patient management and related-record access is caregiver-scoped. Medication ownership is verified through its patient. Patient deletion is blocked when medication or dose records remain; medication archival is blocked when dose history exists.
+Patient management and related-record access is caregiver-scoped. Medication ownership is verified through its patient. Patient deletion is blocked when medication or dose records remain; medication archival is blocked when dose history exists. Patient deletion does not independently check for RefillLog-only history, so Stage 3B deletion-history protection remains pending.
 
 ## Medication and dose flow
 
-Medication schedules currently support `Daily` frequency with `Morning`, `Afternoon`, and `Night` slots. Schedule utilities derive slot rows from active medication date bounds and dose logs. Dose recording checks caregiver ownership, schedule eligibility, duplicate logs, and available stock; it reserves stock and restores it if dose creation fails.
+Medication schedules currently support `Daily` frequency with `Morning`, `Afternoon`, and `Night` slots. Schedule utilities derive slot rows from active medication date bounds and dose logs. Dose recording checks caregiver ownership, schedule eligibility, duplicate logs, and available stock; it updates inventory and creates the dose log in a MongoDB transaction.
 
-The duplicate-prevention index is present in the model schema, but its deployment is not confirmed. Mock tests exercise duplicate-key handling, not MongoDB index installation.
+The duplicate-prevention index is present in the model schema, but its deployment is not confirmed. Mock tests exercise transaction outcomes and duplicate-key handling, not live MongoDB transaction or index installation.
 
 ## Refill flow
 
-Refill alerts are selected from caregiver-owned active/paused medication at or below the inventory threshold. A recorded refill adds stock and creates the history record within `withTransaction`; a unique request ID makes retries idempotent. Transactions require a transaction-capable MongoDB deployment, generally a replica set. This runtime behavior has not been verified against an isolated database.
+Refill alerts are selected from caregiver-owned active/paused medication at or below the inventory threshold. A recorded refill adds stock and creates the history record within `withTransaction`; a unique request ID makes retries idempotent. Dose and refill transactions require a transaction-capable MongoDB deployment, generally a replica set. This runtime behavior has not been verified against an isolated database.
 
 ## Analytics and dashboard
 

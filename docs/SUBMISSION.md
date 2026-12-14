@@ -10,7 +10,7 @@ MedDose is a MERN caregiver coordination application for patient profiles, medic
 - Patient management with caregiver-scoped access and history-aware deletion.
 - Medication schedules, status management, and inventory adjustment.
 - Dose scheduling and recording with duplicate prevention and stock updates.
-- Refill alerts, workflow status, transaction-based inventory/history updates, and idempotent retries.
+- Refill alerts, workflow status, transaction-based inventory/history updates, and idempotent retries. Dose recording also updates inventory and dose history transactionally.
 - Live dashboard and analytics reports.
 
 See the [root README](../README.md), [setup guide](./SETUP.md), [API reference](./API.md), [architecture](./ARCHITECTURE.md), and [testing report](./TESTING.md) for details.
@@ -46,9 +46,10 @@ These are demo steps to perform with an isolated development account and data. T
 ## Known limitations
 
 - Full authenticated browser E2E and real MongoDB integration are pending.
-- Deployed dose unique-index presence and refill transactions require isolated deployment verification.
-- Refill transaction support requires a replica-set-capable MongoDB environment.
+- Deployed database index presence and dose/refill transactions require isolated deployment verification.
+- Dose and refill transaction support requires a replica-set-capable MongoDB environment.
 - Stale patient write/deletion lock recovery is not automatic.
+- RefillLog-only patient deletion-history protection is pending (Stage 3B was not implemented).
 - JWT storage in `localStorage` carries XSS exposure.
 - No public deployment has been performed; provider configuration and credentials remain to be supplied by the deployment owner.
 
@@ -57,6 +58,6 @@ These are demo steps to perform with an isolated development account and data. T
 - [x] Root README and supporting setup/API/architecture/testing/submission documents created.
 - [x] Latest recorded unit-test, lint, and build outcomes stated with limitations.
 - [ ] Perform the complete demo using isolated test data.
-- [ ] Verify database indexes and transactions against a disposable replica-set test database.
+- [ ] Verify database indexes and dose/refill transactions against a disposable replica-set test database.
 - [ ] Configure and verify a staging deployment before considering production deployment.
 - [x] No secrets, database access, commit, push, or deployment were part of this documentation task.

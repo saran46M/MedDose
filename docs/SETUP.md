@@ -6,7 +6,7 @@ This guide covers local development and deployment configuration for the existin
 
 - Node.js and npm. Node.js 24 was used for the most recent verified test and build run.
 - A dedicated MongoDB development database for running the API.
-- A replica-set-capable MongoDB deployment to exercise refill transactions. Unit tests do not require a database.
+- A replica-set-capable MongoDB deployment to exercise dose and refill transactions. Unit tests do not require a database.
 
 ## Install dependencies
 
@@ -70,7 +70,7 @@ Open the Vite URL printed in the client terminal (normally `http://localhost:517
 3. Configure `VITE_API_URL` at build time if the API is not routed at same-origin `/api`.
 4. Build the client with `npm run build` from `client/`; serve `client/dist` using a static host.
 5. Start the API with `npm start` from `server/` after production environment values are provisioned.
-6. Use a transaction-capable MongoDB deployment for refills and verify the dose unique index using an explicitly isolated deployment process.
+6. Use a transaction-capable MongoDB deployment for dose and refill writes, and verify database indexes using an explicitly isolated deployment process.
 
 The Express API does not serve the Vite static bundle. Use separate frontend/backend hosting or a reverse proxy that routes `/api` to Express and the remaining frontend paths to the static app. No provider-specific configuration has been added or tested.
 
@@ -79,4 +79,4 @@ The Express API does not serve the Vite static bundle. Use separate frontend/bac
 - **Startup fails:** check that `JWT_SECRET` is present and `MONGODB_URI` points to a reachable, intended development database. The server fails startup instead of serving requests without a database connection.
 - **CORS error:** confirm the frontend origin is included exactly in production `CORS_ORIGINS`; production entries must use HTTPS.
 - **Client cannot reach the API:** check the `VITE_API_URL` value and ensure it is a URL base ending in `/api`, or configure the same-origin proxy.
-- **Refill transaction unsupported:** use a replica-set-capable test/deployment environment. The existing mock tests do not verify server-side MongoDB transaction semantics.
+- **Dose/refill transaction unsupported:** use a replica-set-capable test/deployment environment. The existing mock tests do not verify server-side MongoDB transaction semantics.
